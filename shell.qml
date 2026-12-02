@@ -15,11 +15,19 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         WlrLayershell.namespace: "gta-wheel"
+        BackgroundEffect.blurRegion: Region { item: backdrop }
 
         property int hoveredIndex: 0
         property string searchQuery: ""
         property var recentIds: []
         property var displayApps: []
+
+        // Wheel geometry (edit outerR / innerR to adjust wheel size and thickness)
+        property real outerR: 320
+        property real innerR: 205
+        readonly property real midR: (outerR + innerR) / 2
+        onOuterRChanged: wheelCanvas.requestPaint()
+        onInnerRChanged: wheelCanvas.requestPaint()
 
         FileView {
             id: recentFile
@@ -144,10 +152,11 @@ ShellRoot {
             searchInput.forceActiveFocus();
         }
 
-        // Full-screen translucent dark backdrop (blurred by Hyprland layerrule)
+        // Full-screen translucent dark backdrop (blurred by Hyprland / BackgroundEffect)
         Rectangle {
+            id: backdrop
             anchors.fill: parent
-            color: Qt.rgba(4/255, 8/255, 14/255, 0.42)
+            color: Qt.rgba(4/255, 8/255, 14/255, 0.36)
         }
 
         // Full-screen angle mouse tracker (tracks anywhere across the screen, including inner circle)
@@ -174,9 +183,9 @@ ShellRoot {
                 var dx = mouse.x - (width / 2);
                 var dy = mouse.y - (height / 2);
                 var dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist > 330) {
+                if (dist > overlay.outerR + 10) {
                     Qt.quit();
-                } else if (dist >= 185) {
+                } else if (dist >= overlay.innerR) {
                     var angle = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 22.5 + 360) % 360;
                     var sector = Math.floor(angle / 45);
                     overlay.hoveredIndex = sector;
@@ -188,8 +197,8 @@ ShellRoot {
         // Centered GTA 5 Wheel Container
         Item {
             id: wheelContainer
-            width: 700
-            height: 700
+            width: (overlay.outerR + 30) * 2
+            height: (overlay.outerR + 30) * 2
             anchors.centerIn: parent
 
             Canvas {
@@ -201,8 +210,8 @@ ShellRoot {
                     ctx.reset();
                     var cx = width / 2;
                     var cy = height / 2;
-                    var outerR = 320;
-                    var innerR = 205;
+                    var outerR = overlay.outerR;
+                    var innerR = overlay.innerR;
                     var gapDeg = 1.4;
                     var halfSpan = (45.0 - gapDeg) / 2.0;
 
@@ -242,19 +251,12 @@ ShellRoot {
                         }
                         ctx.fill();
 
-                        // Dark divider outline around each wedge
-                        ctx.lineWidth = 1.5;
-                        ctx.strokeStyle = isSelected ? "rgba(35, 95, 135, 0.9)" : "rgba(0, 0, 0, 0.88)";
+                        // 4px outer arc border on each wedge
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, outerR, startRad, endRad, false);
+                        ctx.lineWidth = 7;
+                        ctx.strokeStyle = isSelected ? "#56b4e9" : "rgb(47, 39, 38)";
                         ctx.stroke();
-
-                        // 3.5px bright cyan outer arc border on active wedge
-                        if (isSelected) {
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, outerR, startRad, endRad, false);
-                            ctx.lineWidth = 3.5;
-                            ctx.strokeStyle = "#56b4e9";
-                            ctx.stroke();
-                        }
                     }
                 }
                 Component.onCompleted: requestPaint()
@@ -270,9 +272,9 @@ ShellRoot {
                     property bool isSelected: index === overlay.hoveredIndex
                     property var appItem: index < overlay.displayApps.length ? overlay.displayApps[index] : null
 
-                    // Positioned at middle radius (262.5px)
-                    x: (wheelContainer.width / 2) + Math.cos(angleRad) * 262.5 - (width / 2)
-                    y: (wheelContainer.height / 2) + Math.sin(angleRad) * 262.5 - (height / 2)
+                    // Positioned at middle radius
+                    x: (wheelContainer.width / 2) + Math.cos(angleRad) * overlay.midR - (width / 2)
+                    y: (wheelContainer.height / 2) + Math.sin(angleRad) * overlay.midR - (height / 2)
                     scale: isSelected ? 1.15 : 1.0
                     Behavior on scale {
                         NumberAnimation {
@@ -400,6 +402,13 @@ ShellRoot {
                             wheelCanvas.requestPaint();
                         }
 
+                        function stepSelection(delta) {
+                            var count = overlay.displayApps.length;
+                            var maxSlots = count > 0 ? Math.min(8, count) : 8;
+                            overlay.hoveredIndex = (overlay.hoveredIndex + delta + maxSlots) % maxSlots;
+                            wheelCanvas.requestPaint();
+                        }
+
                         Keys.onEscapePressed: (event) => {
                             Qt.quit();
                             event.accepted = true;
@@ -413,17 +422,19 @@ ShellRoot {
                             event.accepted = true;
                         }
                         Keys.onTabPressed: (event) => {
-                            var count = overlay.displayApps.length;
-                            var maxSlots = count > 0 ? Math.min(8, count) : 8;
-                            overlay.hoveredIndex = (overlay.hoveredIndex + 1) % maxSlots;
-                            wheelCanvas.requestPaint();
+                            stepSelection(1);
                             event.accepted = true;
                         }
                         Keys.onBacktabPressed: (event) => {
-                            var count = overlay.displayApps.length;
-                            var maxSlots = count > 0 ? Math.min(8, count) : 8;
-                            overlay.hoveredIndex = (overlay.hoveredIndex - 1 + maxSlots) % maxSlots;
-                            wheelCanvas.requestPaint();
+                            stepSelection(-1);
+                            event.accepted = true;
+                        }
+                        Keys.onRightPressed: (event) => {
+                            stepSelection(1);
+                            event.accepted = true;
+                        }
+                        Keys.onLeftPressed: (event) => {
+                            stepSelection(-1);
                             event.accepted = true;
                         }
                         Keys.onUpPressed: (event) => {
