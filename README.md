@@ -1,4 +1,4 @@
-# GTA Wheel Launcher
+# QuickWheel GTA V
 
 A GTA V-inspired radial application launcher for Wayland compositors like Hyprland and Niri, built with Quickshell. It brings the snappy muscle-memory feel of the weapon wheel to your desktop so launching apps, terminal tools, or games takes a quick flick and click without breaking flow.
 
@@ -16,7 +16,7 @@ A GTA V-inspired radial application launcher for Wayland compositors like Hyprla
 
 - **8-Wedge Radial Wheel:** Canvas-rendered circular ring split into 8 equal 45° sectors with `1.4°` gaps, translucent dark fills, and a bright `#56b4e9` cyan gradient + outer arc highlight on the active slot.
 - **Instant Search Filtering:** Auto-focused center pill `TextInput` filters `DesktopEntries.applications` in real time across app `name`, `genericName`, `comment`, and `id`.
-- **Recent History Memory:** Saves your last 8 launched apps to `~/.cache/gta-wheel/recent.json` and populates the wheel with them on startup, backfilling any remaining slots with installed desktop apps.
+- **Recent History Memory:** Saves your last 8 launched apps to `~/.cache/quickwheel-gta-v/recent.json` and populates the wheel with them on startup, backfilling any remaining slots with installed desktop apps.
 - **Terminal App Support:** Detects `runInTerminal` desktop entries (such as `btop++`, `htop`, `nvim`) and launches them via `Quickshell.execDetached` inside `$TERMINAL` (falling back to `kitty`, `alacritty`, `foot`, `wezterm`, or `xterm` with `-e`).
 - **Full-Screen Mouse Angle Tracking:** Calculates `Math.atan2` from screen center anywhere on screen—including inside the hollow center ring—so a quick cursor flick selects the matching wedge.
 - **Full Keyboard Navigation:** Cycle clockwise/anticlockwise, jump top/bottom, type to filter, and hit `Enter` to launch without touching the mouse.
@@ -33,32 +33,37 @@ On Arch Linux:
 
 ## Setup & Usage
 
-1. Place this directory at `~/.config/quickshell/gta-wheel/` (with `shell.qml` inside).
+1. Clone the repository directly into your Quickshell config directory:
+
+```bash
+git clone https://github.com/SWIZ6/quickwheel-gta-v.git ~/.config/quickshell/quickwheel-gta-v
+```
+
 2. Test it standalone from a terminal:
 
 ```bash
-qs -p ~/.config/quickshell/gta-wheel/shell.qml
+qs -p ~/.config/quickshell/quickwheel-gta-v/shell.qml
 ```
 
 ### Hyprland (`~/.config/hypr/hyprland.lua`)
 
-Bind a key to launch the wheel and enable layer blur on the `gta-wheel` namespace:
+Bind a key to launch the wheel and enable layer blur on the `quickwheel-gta-v` namespace:
 
 ```lua
 hl.layer_rule({
-    name = "gta-wheel-blur",
-    match = { namespace = "^gta-wheel$" },
+    name = "quickwheel-gta-v-blur",
+    match = { namespace = "^quickwheel-gta-v$" },
     blur = true,
     ignore_alpha = 0.1,
 })
 
-hl.bind("SUPER, Space, exec, qs -p ~/.config/quickshell/gta-wheel/shell.qml")
+hl.bind("SUPER, Space, exec, qs -p ~/.config/quickshell/quickwheel-gta-v/shell.qml")
 ```
 
 For zero-lag persistent toggling with `qs ipc`, keep a background Quickshell daemon running with an `IpcHandler` toggling `overlay.visible` and bind:
 
 ```lua
-hl.bind("SUPER, Space, exec, qs ipc -p ~/.config/quickshell/gta-wheel/shell.qml call wheel toggle")
+hl.bind("SUPER, Space, exec, qs ipc -p ~/.config/quickshell/quickwheel-gta-v/shell.qml call wheel toggle")
 ```
 
 ### Niri (`~/.config/niri/config.kdl`)
@@ -68,10 +73,10 @@ Bind standalone launch or `qs ipc` toggle in your `binds` block:
 ```kdl
 binds {
     // Standalone launch
-    Mod+Space { spawn "qs" "-p" "/home/youruser/.config/quickshell/gta-wheel/shell.qml"; }
+    Mod+Space { spawn "qs" "-p" "/home/youruser/.config/quickshell/quickwheel-gta-v/shell.qml"; }
 
     // Zero-lag IPC toggle (when running a persistent Quickshell instance with IpcHandler)
-    // Mod+Space { spawn "qs" "ipc" "-p" "/home/youruser/.config/quickshell/gta-wheel/shell.qml" "call" "wheel" "toggle"; }
+    // Mod+Space { spawn "qs" "ipc" "-p" "/home/youruser/.config/quickshell/quickwheel-gta-v/shell.qml" "call" "wheel" "toggle"; }
 }
 ```
 

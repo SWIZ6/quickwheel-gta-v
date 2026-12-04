@@ -14,8 +14,7 @@ ShellRoot {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: "gta-wheel"
-        BackgroundEffect.blurRegion: Region { item: backdrop }
+        WlrLayershell.namespace: "quickwheel-gta-v"
 
         property int hoveredIndex: 0
         property string searchQuery: ""
@@ -31,7 +30,7 @@ ShellRoot {
 
         FileView {
             id: recentFile
-            path: Quickshell.env("HOME") + "/.cache/gta-wheel/recent.json"
+            path: Quickshell.env("HOME") + "/.cache/quickwheel-gta-v/recent.json"
             blockWrites: true
             printErrors: false
             onLoaded: {
